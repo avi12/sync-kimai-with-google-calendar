@@ -37,11 +37,6 @@ Before you begin, ensure you have the following:
 
 ### 1. Clone the Repository
 
-```bash
-git clone https://github.com/your-username/kimai-google-calendar-sync.git # Replace with your actual repository URL
-cd kimai-google-calendar-sync
-```
-
 ### 2. Install Dependencies
 
 ```bash
@@ -69,7 +64,7 @@ needed._
 
 To allow the extension to access your Google Calendar, you need to create OAuth 2.0 credentials:
 
-1. **Go to the Google Cloud Console:** [https://console.cloud.google.com/](https://console.cloud.google.com/)
+1. Go to the [Google Cloud Console](https://console.cloud.google.com/)
 2. **Create a new project** or select an existing one.
 3. Enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
 4. **Configure the OAuth consent screen:**
