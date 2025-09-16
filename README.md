@@ -15,6 +15,10 @@ reflected in their Google Calendar for better visibility and scheduling.
 - Creates new Google Calendar events for new Kimai entries.
 - Updates existing Google Calendar events when corresponding Kimai entries are modified.
 - User-friendly interface for Google Account authentication and status display.
+- In-popup settings configuration for Kimai credentials and Google Calendar preferences.
+- Connection testing for Kimai instance.
+- Color-coded event types for better organization.
+- Toggleable settings panel for easy access.
 
 ## Technologies Used
 
@@ -94,20 +98,33 @@ To allow the extension to access your Google Calendar, you need to create OAuth 
 7. **Copy your Client ID and Client Secret** and paste them as `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_SECRET`
    respectively.
 
-_Important: The redirect URI for browser extensions using `browser.identity.getRedirectURL()` is typically formatted
+\_Important: The redirect URI for browser extensions using `browser.identity.getRedirectURL()` is typically formatted
 as `https://<extension-id>.chromiumapp.org/` or `https://<extension-id>.extensions.allizom.org/` (for Firefox).
 
 ### 4. Configure the Extension
 
 Once the extension is built and loaded into your browser:
 
-1. Open the extension's **Options page**.
-2. Enter the following details:
-  - Your Kimai Instance URL
-  - Your Kimai API Token
-  - Your Google Cloud OAuth 2.0 Client ID
-3. Save the settings.
-4. You will then be prompted to authenticate with your Google Account via the extension's popup.
+1. Click the extension icon in your browser toolbar to open the popup.
+2. Click the "Settings" button to open the settings panel.
+3. Configure your Kimai credentials:
+
+- Enter your Kimai Instance URL
+- Enter your Kimai Username
+- Enter your Kimai Password
+- Click "Save Credentials"
+- Click "Test Connection" to verify your credentials work
+
+4. Configure your Google Calendar settings:
+
+- Enter your Calendar ID (or click "Use Primary Calendar" to auto-fill)
+- Enable synchronization if desired
+- Select an event color from the dropdown
+- Click "Save Configuration"
+
+5. You will then be prompted to authenticate with your Google Account via the extension's popup.
+
+Note: All settings are now available directly in the popup interface. The options page will redirect you to the popup for configuration.
 
 ### 5. Build and Load the Extension
 

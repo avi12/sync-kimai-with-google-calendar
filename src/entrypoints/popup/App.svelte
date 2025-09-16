@@ -1,219 +1,165 @@
 <script lang="ts">
-  import { browser } from "wxt/browser";
-  // signInWithGoogle and signOut are no longer imported directly, actions are messaged to background
-  import { syncTimeEntries } from "@/services/syncService";
-  import { authState, googleCalendarConfig, kimaiCredentials, timeEntries, type TimeEntry } from "@/storage";
-  import "./App.css";
+  import { googleUser, handleSignIn, kimaiCredentials, kimaiStatus, loadDynamicData, settings } from "./states.svelte";
+  import EventCustomization from "./views/EventCustomization.svelte";
+  import GoogleAuthComponent from "./views/GoogleAuth.svelte";
+  import GoogleCalendarSettings from "./views/GoogleCalendarSettings.svelte";
+  import KimaiConfig from "./views/KimaiConfig.svelte";
+  import TodaysEvents from "./views/TodaysEvents.svelte";
+  import { googleAuthStorage, googleUserStorage, kimaiAuthStorage, settingsStorage } from "@/lib/shared-storage";
+  import type { GoogleAuth, GoogleUser, KimaiAuth, Settings } from "@/lib/types";
 
-  // Reactive state
-  let isAuthenticated = $state(false);
-  let kimaiConnected = $state(false);
-  let googleCalendarConnected = $state(false);
-  let entries = $state<TimeEntry[]>([]);
-  let loading = $state(true);
-  let error = $state("");
+  interface Props {
+    pAuthGoogle?: GoogleAuth | null;
+    pUserGoogle?: GoogleUser | null;
+    pAuthKimai?: KimaiAuth | null;
+    pSettings?: Settings | null;
+  }
 
-  // Use $effect to load data and update reactively
-  $effect(() => {
-    const loadAuthState = async () => {
-      const state = await authState.getValue();
-      isAuthenticated = state.isAuthenticated;
-    };
+  const { pAuthKimai, pAuthGoogle, pUserGoogle, pSettings }: Props = $props();
 
-    const loadKimaiState = async () => {
-      const creds = await kimaiCredentials.getValue();
-      kimaiConnected = !!creds.isValidated;
-    };
+  if (pAuthGoogle) {
+    googleUser.auth = pAuthGoogle;
+  }
+  if (pUserGoogle) {
+    googleUser.user = pUserGoogle;
+  }
+  if (pAuthKimai) {
+    kimaiCredentials.instanceUrl = pAuthKimai.instanceUrl;
+  }
+  if (pSettings) {
+    if (pSettings.calendarId) {
+      googleUser.calendarId = pSettings.calendarId;
+    }
 
-    const loadGoogleCalendarState = async () => {
-      const config = await googleCalendarConfig.getValue();
-      googleCalendarConnected = !!config.calendarId;
-    };
+    if (pSettings.eventColorId) {
+      settings.eventColorId = pSettings.eventColorId;
+    }
 
-    const loadAllEntries = async () => {
-      entries = await timeEntries.getValue();
-    };
+    if (pSettings.eventPrefix) {
+      settings.eventPrefix = pSettings.eventPrefix;
+    }
+  }
 
-    const initialLoad = async () => {
-      try {
-        loading = true;
-        error = "";
-        await Promise.all([
-          loadAuthState(),
-          loadKimaiState(),
-          loadGoogleCalendarState(),
-          loadAllEntries()
-        ]);
-      } catch (err) {
-        console.error("Error loading data:", err);
-        error = err instanceof Error ? err.message : "Unknown error during initial load";
-      } finally {
-        loading = false;
+  if (pAuthGoogle || pUserGoogle || pAuthKimai || pSettings) {
+    loadDynamicData();
+  } else {
+    Promise.all([
+      googleAuthStorage.getValue(),
+      googleUserStorage.getValue(),
+      kimaiAuthStorage.getValue(),
+      settingsStorage.getValue()
+    ]).then(([googleAuth, user, kimaiAuth, settingsFromStorage]) => {
+      googleUser.auth = googleAuth;
+      googleUser.user = user;
+
+      if (kimaiAuth) {
+        kimaiCredentials.instanceUrl = kimaiAuth.instanceUrl;
       }
-    };
 
-    // Call the async function
-    void initialLoad();
-
-    // Define expected message types from background script
-    interface AuthStateChangedMessage {
-      type: "AUTH_STATE_CHANGED";
-      isAuthenticated: boolean;
-      error?: string;
-    }
-
-    interface KimaiCredentialsChangedMessage {
-      type: "KIMAI_CREDENTIALS_CHANGED";
-    }
-
-    // Potentially others like SYNC_COMPLETED, etc.
-    type BackgroundPopupMessage = AuthStateChangedMessage | KimaiCredentialsChangedMessage;
-
-
-    // Listen for messages from background script
-    const messageListener = (message: BackgroundPopupMessage) => {
-      if (message.type === "AUTH_STATE_CHANGED") {
-        console.log("Popup: AUTH_STATE_CHANGED received", message.isAuthenticated);
-        isAuthenticated = message.isAuthenticated;
-        // If user just signed in, maybe refresh entries or other dependent data
-        if (isAuthenticated) {
-          void loadAllEntries(); // Refresh entries on sign-in
+      if (settingsFromStorage) {
+        if (settingsFromStorage.calendarId) {
+          googleUser.calendarId = settingsFromStorage.calendarId;
         }
-      } else if (message.type === "KIMAI_CREDENTIALS_CHANGED") {
-        console.log("Popup: KIMAI_CREDENTIALS_CHANGED received, reloading Kimai state.");
-        void loadKimaiState();
+
+        if (settingsFromStorage.eventColorId) {
+          settings.eventColorId = settingsFromStorage.eventColorId;
+        }
+
+        if (settingsFromStorage.eventPrefix) {
+          settings.eventPrefix = settingsFromStorage.eventPrefix;
+        }
       }
-      // Add other message types as needed, e.g., for sync status updates
-    };
 
-    browser.runtime.onMessage.addListener(messageListener);
-
-    // Cleanup listener
-    return () => {
-      browser.runtime.onMessage.removeListener(messageListener);
-    };
-  });
-
-
-  async function handleSignIn() {
-    try {
-      loading = true;
-      error = ""; // Clear previous errors
-      await browser.runtime.sendMessage({ type: "INITIATE_SIGN_IN" });
-      // The UI will update based on authState changes triggered by the background script
-    } catch (err) {
-      console.error("Error sending INITIATE_SIGN_IN message:", err);
-      error = err instanceof Error ? err.message : "Failed to initiate sign in";
-    } finally {
-      // loading state might be better managed by listening to auth events
-      // For now, let's assume the background script will eventually trigger an authState update
-    }
-  }
-
-  async function handleSignOut() {
-    try {
-      loading = true;
-      error = ""; // Clear previous errors
-      // Assuming signOut can also be messaged, or authService.signOut directly clears storage and notifies
-      // For consistency, let's message it too.
-      await browser.runtime.sendMessage({ type: "INITIATE_SIGN_OUT" });
-    } catch (err) {
-      console.error("Error sending INITIATE_SIGN_OUT message:", err);
-      error = err instanceof Error ? err.message : "Failed to initiate sign out";
-    } finally {
-      // loading state will be updated by authState changes
-    }
-  }
-
-  async function handleSync() {
-    try {
-      loading = true;
-      await syncTimeEntries();
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Failed to sync time entries";
-    } finally {
-      loading = false;
-    }
-  }
-
-  function formatDate(dateString: string): string {
-    if (!dateString) {
-      return "";
-    }
-    const date = new Date(dateString);
-    return date.toLocaleString();
-  }
-
-  function formatDuration(seconds: number | null): string {
-    if (seconds === null) {
-      return "";
-    }
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return `${hours}h ${minutes}m`;
+      loadDynamicData();
+    });
   }
 </script>
 
-<main class="popup">
-  <h1 class="popup__title">Kimai Google Calendar Sync</h1>
+<header><h1>Kimai Calendar Sync</h1></header>
 
-  {#if loading}
-    <div class="popup__message popup__message--loading">Loading...</div>
-  {:else if error}
-    <div class="popup__message popup__message--error">{error}</div>
-  {:else}
-    <div class="popup__section">
-      <div class="popup__status">
-        <div class="popup__status-indicator" class:popup__status-indicator--connected={isAuthenticated} class:popup__status-indicator--disconnected={!isAuthenticated}></div>
-        <span class="popup__status-text">Google Account: {isAuthenticated ? "Connected" : "Disconnected"}</span>
-      </div>
-      <div class="popup__status">
-        <div class="popup__status-indicator" class:popup__status-indicator--connected={kimaiConnected} class:popup__status-indicator--disconnected={!kimaiConnected}></div>
-        <span class="popup__status-text">Kimai: {kimaiConnected ? "Connected" : "Disconnected"}</span>
-      </div>
-      <div class="popup__status">
-        <div class="popup__status-indicator" class:popup__status-indicator--connected={googleCalendarConnected}
-             class:popup__status-indicator--disconnected={!googleCalendarConnected}></div>
-        <span class="popup__status-text">Google Calendar: {googleCalendarConnected ? "Connected" : "Disconnected"}</span>
-      </div>
-    </div>
+<GoogleAuthComponent/>
 
-    <div class="popup__section popup__section--actions">
-      {#if isAuthenticated}
-        <button class="popup__button popup__button--sign-out" onclick={handleSignOut}>Sign Out</button>
-      {:else}
-        <button class="popup__button popup__button--sign-in" onclick={handleSignIn}>Sign In with Google</button>
-      {/if}
+{#if kimaiStatus.status}
+  <div class="card-content success">
+    <p>{kimaiStatus.status}</p>
+  </div>
+{/if}
 
-      <button class="popup__button popup__button--settings" onclick={() => browser.runtime.openOptionsPage()}>Settings</button>
-      <button class="popup__button popup__button--sync" onclick={handleSync} disabled={!isAuthenticated || !kimaiConnected || !googleCalendarConnected}>
-        Sync Now
-      </button>
-    </div>
-
-    <div class="popup__section popup__section--entries">
-      <h2 class="popup__section-title">Recent Time Entries</h2>
-      {#if entries.length === 0}
-        <div class="popup__entries-empty">No time entries found.</div>
-      {:else}
-        {#each entries as entry (entry.id)}
-          <div class="popup__entry">
-            <div class="popup__entry-project">{entry.project}</div>
-            <div class="popup__entry-time">
-              {formatDate(entry.startTime)} - {entry.endTime ? formatDate(entry.endTime) : "In Progress"}
-              {#if entry.duration !== null}
-                <span class="popup__entry-duration">({formatDuration(entry.duration)})</span>
-              {/if}
-            </div>
-            {#if entry.description}
-              <div class="popup__entry-description">{entry.description}</div>
-            {/if}
-            <div class="popup__entry-sync-status" class:popup__entry-sync-status--synced={entry.synced} class:popup__entry-sync-status--not-synced={!entry.synced}>
-              {entry.synced ? "Synced to Google Calendar" : "Not synced"}
-            </div>
-          </div>
-        {/each}
-      {/if}
-    </div>
+{#if kimaiStatus.showReauthenticationButton}
+  <div class="card-content error">
+    <p>Your Google session has expired. Please sign in again to continue.</p>
+    <button onclick={handleSignIn}>Sign in with Google</button>
+  </div>
+{:else if googleUser.auth}
+  <GoogleCalendarSettings/>
+  {#if googleUser.calendarId}
+    <KimaiConfig/>
+    <EventCustomization/>
+    <TodaysEvents/>
   {/if}
-</main>
+{/if}
+
+<style>
+  :root {
+    --primary-color: #007bff;
+    --text-color: #212529;
+    --text-muted-color: #6c757d;
+    --background-color: #fff;
+    --border-color: #ced4da;
+    --btn-text-color: #fff;
+    --btn-outline-text-color: #007bff;
+    --btn-outline-border-color: #ced4da;
+    --card-description-color: #666;
+    --user-email-color: #333;
+    --connection-status-color: #666;
+    --btn-bg-color: #007bff;
+    --btn-outline-border: #ccc;
+    --btn-outline-color: #333;
+
+    @media (prefers-color-scheme: dark) {
+      --text-color: hsl(0deg 0% 100%);
+      --background-color: hsl(222deg 47% 11%);
+      --card-description-color: #aaa;
+      --user-email-color: #ddd;
+      --connection-status-color: #aaa;
+      --btn-bg-color: #007bff;
+      --btn-outline-border: #555;
+      --btn-outline-color: #ddd;
+    }
+  }
+
+  :global {
+    html {
+      --bg-color-html: hsl(208deg 100% 97%);
+
+      font-size: max(1rem, 18px);
+      background-color: var(--bg-color-html);
+      width: 350px;
+      margin: 0;
+
+      @media (prefers-color-scheme: dark) {
+        --bg-color-html: hsl(222deg 47% 11%);
+      }
+    }
+
+    body {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 1.25em;
+      line-height: 1.75em;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.125em;
+      line-height: 1.75em;
+      margin: 0;
+    }
+  }
+
+  header {
+    margin: 1em;
+  }
+</style>
