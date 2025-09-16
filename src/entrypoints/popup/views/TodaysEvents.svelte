@@ -67,14 +67,14 @@
           </svg>
         {:else if syncStatus === SyncStatusType.SUCCESS}
           <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
-            <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
-            <path class="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+            <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
           </svg>
         {:else if syncStatus === SyncStatusType.ERROR}
           <svg class="cross" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
-            <circle class="cross__circle" cx="26" cy="26" r="25" fill="none"/>
-            <path class="cross__path cross__path--right" fill="none" d="M16,16 l20,20"/>
-            <path class="cross__path cross__path--left" fill="none" d="M16,36 l20,-20"/>
+            <circle class="cross-circle" cx="26" cy="26" r="25" fill="none"/>
+            <path class="cross-path cross-path-right" fill="none" d="M16,16 l20,20"/>
+            <path class="cross-path cross-path-left" fill="none" d="M16,36 l20,-20"/>
           </svg>
         {/if}
       </div>
@@ -100,7 +100,7 @@
               deleteEvent(event.id);
               syncStatus = SyncStatusType.IDLE;
             }} aria-label="Delete">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                 class="lucide lucide-trash-2">
                 <path d="M3 6h18"/>
@@ -167,12 +167,12 @@
       flex-direction: column;
 
       .time-range {
-        --color: hsl(215.4deg 16.3% 46.9%);
+        -color: hsl(215.4deg 16.3% 46.9%);
 
-        color: var(--color);
+        color: var(-color);
 
         @media (prefers-color-scheme: dark) {
-          --color: hsl(215deg 20.2% 45.1%);
+          -color: hsl(215deg 20.2% 45.1%);
         }
       }
     }
@@ -244,7 +244,7 @@
     animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
   }
 
-  .checkmark__circle {
+  .checkmark-circle {
     stroke-dasharray: 166;
     stroke-dashoffset: 166;
     stroke-width: 2;
@@ -254,14 +254,14 @@
     animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
   }
 
-  .checkmark__check {
+  .checkmark-check {
     transform-origin: 50% 50%;
     stroke-dasharray: 48;
     stroke-dashoffset: 48;
     animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;
   }
 
-  .cross__circle {
+  .cross-circle {
     stroke-dasharray: 166;
     stroke-dashoffset: 166;
     stroke-width: 2;
@@ -271,7 +271,7 @@
     animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
   }
 
-  .cross__path {
+  .cross-path {
     transform-origin: 50% 50%;
     stroke-dasharray: 48;
     stroke-dashoffset: 48;
