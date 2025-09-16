@@ -21,6 +21,11 @@ export default defineConfig({
       email: "avi6106@gmail.com"
     }
   },
+  hooks: {
+    "build:manifestGenerated"(wxt, manifest) {
+      delete manifest.content_scripts;
+    }
+  },
   webExt: {
     disabled: true
   }
