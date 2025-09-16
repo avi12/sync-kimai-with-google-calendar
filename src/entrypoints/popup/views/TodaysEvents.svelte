@@ -300,14 +300,4 @@
       transform: scale(1);
     }
   }
-
-  @keyframes fadeOut {
-    from {
-      opacity: 1;
-    }
-
-    to {
-      opacity: 0;
-    }
-  }
 </style>
