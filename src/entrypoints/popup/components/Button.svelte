@@ -45,6 +45,7 @@
     }
   }
 
+  /* noinspection CssUnusedSymbol */
   .primary {
     --btn-bg: hsl(208deg 100% 97%);
     --btn-color: hsl(222.2deg 84% 4.9%);
@@ -58,6 +59,7 @@
     }
   }
 
+  /* noinspection CssUnusedSymbol */
   .secondary {
     --btn-bg: hsl(120deg 73% 75%);
     --btn-color: hsl(210deg 40% 9.8%);
@@ -72,24 +74,11 @@
     }
   }
 
+  /* noinspection CssUnusedSymbol */
   .ghost {
     --btn-bg: transparent;
     --btn-color: hsl(197deg 71% 51%);
     --btn-hover-bg: hsl(197deg 71% 90%);
-  }
-
-  .sm {
-    padding: 0.25rem 0.75rem;
-    font-size: 0.875rem;
-  }
-
-  .md {
-    padding: 0.5rem 1rem;
-  }
-
-  .lg {
-    padding: 0.75rem 1.5rem;
-    font-size: 1.125rem;
   }
 
   .full-width {

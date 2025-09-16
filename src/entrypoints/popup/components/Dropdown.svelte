@@ -123,7 +123,7 @@
     type="button"
   >
     {options.find(o => o.value === selectedValue)?.label || placeholder}
-    <svg aria-hidden="true" class="arrow" fill="none" stroke="currentColor" stroke-linecap="round"
+    <svg aria-hidden="true" class="arrow" stroke="currentColor" stroke-linecap="round"
       stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
       width="24" xmlns="http://www.w3.org/2000/svg">
       <path d="m6 9 6 6 6-6"></path>

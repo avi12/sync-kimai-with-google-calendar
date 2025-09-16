@@ -89,7 +89,7 @@
                 - {dateTimeToTimeString(event.end?.dateTime)}</span>
             </div>
             <a class="edit-icon" target="_blank" href={event.htmlLink} aria-label="Edit">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                 class="lucide lucide-pencil">
                 <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
@@ -203,13 +203,13 @@
   }
 
   .spinner .path {
-    stroke: currentColor;
+    stroke: currentcolor;
     stroke-linecap: round;
     animation: dash 1.5s ease-in-out infinite;
   }
 
   @keyframes rotate {
-    100% {
+    to {
       transform: rotate(360deg);
     }
   }
@@ -219,10 +219,12 @@
       stroke-dasharray: 1, 150;
       stroke-dashoffset: 0;
     }
+
     50% {
       stroke-dasharray: 90, 150;
       stroke-dashoffset: -35;
     }
+
     100% {
       stroke-dasharray: 90, 15os;
       stroke-dashoffset: -124;
@@ -238,7 +240,7 @@
     stroke-width: 2;
     stroke: #fff;
     stroke-miterlimit: 10;
-    box-shadow: inset 0px 0px 0px #7ac142;
+    box-shadow: inset 0 0 0 #7ac142;
     animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
   }
 
@@ -278,31 +280,33 @@
   }
 
   @keyframes stroke {
-    100% {
+    to {
       stroke-dashoffset: 0;
     }
   }
 
   @keyframes fill {
-    100% {
-      box-shadow: inset 0px 0px 0px 30px #7ac142;
+    to {
+      box-shadow: inset 0 0 0 30px #7ac142;
     }
   }
 
   @keyframes scale {
-    0% {
+    from {
       transform: scale(0);
     }
-    100% {
+
+    to {
       transform: scale(1);
     }
   }
 
   @keyframes fadeOut {
-    0% {
+    from {
       opacity: 1;
     }
-    100% {
+
+    to {
       opacity: 0;
     }
   }
