@@ -183,14 +183,14 @@
 
   .checkmark {
     stroke: green;
-    stroke-dashoffset: 745.74853515625;
-    stroke-dasharray: 745.74853515625;
+    stroke-dashoffset: 745.7485;
+    stroke-dasharray: 745.7485;
     animation: dash 2s ease-out forwards;
   }
 
   @keyframes dash {
     from {
-      stroke-dashoffset: 745.74853515625;
+      stroke-dashoffset: 745.7485;
     }
 
     to {
