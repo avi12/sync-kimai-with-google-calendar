@@ -167,12 +167,12 @@
       flex-direction: column;
 
       .time-range {
-        -color: hsl(215.4deg 16.3% 46.9%);
+        --color: hsl(215.4deg 16.3% 46.9%);
 
-        color: var(-color);
+        color: var(--color);
 
         @media (prefers-color-scheme: dark) {
-          -color: hsl(215deg 20.2% 45.1%);
+          --color: hsl(215deg 20.2% 45.1%);
         }
       }
     }
