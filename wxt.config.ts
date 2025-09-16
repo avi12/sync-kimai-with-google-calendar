@@ -1,4 +1,3 @@
-import svelteSVG from "@hazycora/vite-plugin-svelte-svg";
 import { defineConfig } from "wxt";
 
 // See https://wxt.dev/api/config.html
@@ -8,6 +7,7 @@ export default defineConfig({
   modules: ["@wxt-dev/module-svelte"],
   manifest: {
     name: "Sync Kimai with Google Calendar",
+    description: "Made by Avi (https://github.com/avi12)",
     permissions: ["storage", "identity", "scripting"],
     optional_host_permissions: ["https://*/**"],
     web_accessible_resources: [
@@ -23,13 +23,5 @@ export default defineConfig({
   },
   webExt: {
     disabled: true
-  },
-  vite: () => ({
-    plugins: [
-      svelteSVG({
-        requireSuffix: false,
-        svgoConfig: {}
-      })
-    ]
-  })
+  }
 });
