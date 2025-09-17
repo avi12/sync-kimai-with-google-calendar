@@ -20,6 +20,11 @@ export default defineContentScript({
   cssInjectionMode: "ui",
   matches: [],
   async main(ctx) {
+    const isTableExists = Boolean(document.querySelector(TABLE_SELECTOR));
+    if (!isTableExists) {
+      return;
+    }
+
     const mainAnchor = document.querySelector("a[href*=create], a[href*=stop]");
     if (!mainAnchor) {
       return;
@@ -52,11 +57,6 @@ export default defineContentScript({
     });
 
     ui.mount();
-
-    const isTableExists = Boolean(document.querySelector(TABLE_SELECTOR));
-    if (!isTableExists) {
-      return;
-    }
 
     let lastSyncedTimesheetId: string | null = null;
     const trackingState: TrackingState = { timesheetId: null };
