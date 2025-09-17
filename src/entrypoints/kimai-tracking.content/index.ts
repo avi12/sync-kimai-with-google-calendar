@@ -1,9 +1,11 @@
-import { mount, unmount } from "svelte";
+import { mount, SvelteComponent, unmount } from "svelte";
+import { createShadowRootUi, ShadowRootContentScriptUi } from "wxt/utils/content-script-ui/shadow-root";
 import CsUiRowTrackingIndicator from "./CsUiRowTrackingIndicator.svelte";
+import CsUiNavbarTrackingIndicator from "@/entrypoints/kimai-tracking.content/CsUiNavbarTrackingIndicator.svelte";
+import { status, statusMultiple } from "@/lib/content-script-status.svelte";
+import { Status } from "@/lib/kimai/status";
 import { getActiveTimesheet, getActivityById, getProjectById, getTimesheetById, getTimesheets } from "@/lib/kimai-api";
 import { MessageType, sendMessage } from "@/lib/messaging";
-
-type TrackingStatus = "Tracking" | "Processing" | "Synced" | "Error";
 
 interface TrackingState {
   timesheetId: string | null;
@@ -12,16 +14,12 @@ interface TrackingState {
 const TABLE_SELECTOR = "table[data-reload-event]";
 const ROW_SELECTOR = (id: string) => `tr[data-href*='${id}']`;
 const ACTIONS_CELL_SELECTOR = "td.actions";
+const isMounted = (timesheetId: string) => document.querySelector(`kimai-tracking-indicator-${timesheetId}`) !== null;
 
 export default defineContentScript({
   cssInjectionMode: "ui",
   matches: [],
   async main(ctx) {
-    const isTableExists = Boolean(document.querySelector(TABLE_SELECTOR));
-    if (!isTableExists) {
-      return;
-    }
-
     const mainAnchor = document.querySelector("a[href*=create], a[href*=stop]");
     if (!mainAnchor) {
       return;
@@ -31,22 +29,42 @@ export default defineContentScript({
       return;
     }
 
-    elNavBar.style.cssText = "display: flex; align-items: center;";
-    const elReadyContainer = document.createElement("div");
-    elReadyContainer.style.cssText = "display: flex; align-items: center; gap: 0.5em; color: white; margin-inline-end: 1em; font-size: 14.4px; text-transform: uppercase;";
-    elReadyContainer.innerHTML = `<svg class="ready-icon" viewBox="0 0 24 24">
-        <path fill="currentColor"
-          d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-      </svg>
-      Ready to track`;
-    elNavBar.prepend(elReadyContainer);
+    elNavBar.style.cssText = "display: flex; align-items: center; gap: 0.5rem;";
+
+    const ui = await createShadowRootUi(ctx, {
+      name: "kimai-google-calendar-navbar-tracking",
+      position: "inline",
+      append: "first",
+      anchor: elNavBar,
+      async onMount(container) {
+        return mount(CsUiNavbarTrackingIndicator, {
+          target: container,
+          props: {
+            initialStatus: status.value
+          }
+        });
+      },
+      onRemove(instance) {
+        if (instance) {
+          unmount(instance);
+        }
+      }
+    });
+
+    ui.mount();
+
+    const isTableExists = Boolean(document.querySelector(TABLE_SELECTOR));
+    if (!isTableExists) {
+      return;
+    }
 
     let lastSyncedTimesheetId: string | null = null;
     const trackingState: TrackingState = { timesheetId: null };
-    let modalClosedAndAwaitingTableRefresh: boolean = false;
-    const mountedUis = new Map();
+    let modalClosedAndAwaitingTableRefresh = false;
+    const mountedUis = new Map<string, ShadowRootContentScriptUi<SvelteComponent>>();
+    let timesheetIdToDelete: string | null = null;
 
-    const mountIndicator = async (timesheetId: string, status: TrackingStatus) => {
+    const mountIndicator = async (timesheetId: string, statusValue: Status) => {
       const row = document.querySelector<HTMLTableRowElement>(ROW_SELECTOR(timesheetId));
       if (!row) {
         return;
@@ -57,13 +75,10 @@ export default defineContentScript({
         return;
       }
 
-      if (mountedUis.has(timesheetId)) {
-        const existingUi = mountedUis.get(timesheetId);
-        if (existingUi?.status === status) {
-          return;
-        }
-        existingUi?.remove();
+      if (isMounted(timesheetId)) {
+        return;
       }
+      statusMultiple.value = { ...statusMultiple.value, [timesheetId]: statusValue };
 
       const ui = await createShadowRootUi(ctx, {
         name: `kimai-tracking-indicator-${timesheetId}`,
@@ -72,7 +87,7 @@ export default defineContentScript({
         onMount(container) {
           const svelteInstance = mount(CsUiRowTrackingIndicator, {
             target: container,
-            props: { initialStatus: status, timesheetId }
+            props: { timesheetId }
           });
           container.dataset.kimaiIndicator = "true";
           container.dataset.timesheetId = timesheetId;
@@ -85,10 +100,8 @@ export default defineContentScript({
         }
       });
 
-      const uiWithState = Object.assign(ui, { status });
-
-      uiWithState.mount();
-      mountedUis.set(timesheetId, uiWithState);
+      ui.mount();
+      mountedUis.set(timesheetId, ui as ShadowRootContentScriptUi<SvelteComponent>);
     };
 
     const syncTimesheet = async (timesheetId: string) => {
@@ -96,7 +109,14 @@ export default defineContentScript({
         return;
       }
 
-      await mountIndicator(timesheetId, "Processing");
+      console.log(`Syncing timesheet ID ${timesheetId} with Google Calendar...`);
+      if (isMounted(timesheetId)) {
+        console.log("Updating existing UI indicator to PROCESSING");
+        statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.PROCESSING };
+      } else {
+        console.log("Mounting new UI indicator with PROCESSING status");
+        await mountIndicator(timesheetId, Status.PROCESSING);
+      }
 
       try {
         const timesheetEntity = await getTimesheetById(Number(timesheetId));
@@ -115,17 +135,25 @@ export default defineContentScript({
           activity: activityObj
         });
 
-        await mountIndicator(timesheetId, "Synced");
+        if (isMounted(timesheetId)) {
+          statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.SYNCED };
+        } else {
+          await mountIndicator(timesheetId, Status.SYNCED);
+        }
         lastSyncedTimesheetId = timesheetId;
       } catch {
-        await mountIndicator(timesheetId, "Error");
+        if (isMounted(timesheetId)) {
+          statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.ERROR };
+        } else {
+          await mountIndicator(timesheetId, Status.ERROR);
+        }
       }
     };
 
     const updateUi = async () => {
       mountedUis.forEach((ui, id) => {
         if (!document.querySelector(ROW_SELECTOR(id))) {
-          ui.remove();
+          unmount(ui);
           mountedUis.delete(id);
         }
       });
@@ -137,14 +165,14 @@ export default defineContentScript({
       timesheetRowObserver.disconnect();
 
       // Observe all current timesheet rows for attribute changes
-      document.querySelectorAll<HTMLElement>(`tr[data-href*='/timesheet/']`).forEach(row => {
-        timesheetRowObserver.observe(row, { attributes: true, attributeFilter: TIMESHEET_ROW_ATTRIBUTES });
-      });
+      for (const elRow of document.querySelectorAll<HTMLElement>(`tr[data-href*=timesheet]`)) {
+        timesheetRowObserver.observe(elRow, { attributes: true, attributeFilter: TIMESHEET_ROW_ATTRIBUTES });
+      }
 
       trackingState.timesheetId = activeId;
 
       if (activeId) {
-        await mountIndicator(activeId.toString(), "Tracking");
+        await mountIndicator(activeId.toString(), Status.TRACKING);
       }
     };
 
@@ -160,7 +188,11 @@ export default defineContentScript({
     ];
 
     const handleTimesheetModification = async (timesheetId: string) => {
-      await mountIndicator(timesheetId, "Processing");
+      if (isMounted(timesheetId)) {
+        statusMultiple.value[timesheetId] = Status.PROCESSING;
+      } else {
+        await mountIndicator(timesheetId, Status.PROCESSING);
+      }
       try {
         const timesheet = await getTimesheetById(Number(timesheetId));
         const response = await sendMessage(MessageType.UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID, {
@@ -169,13 +201,25 @@ export default defineContentScript({
           activity: await getActivityById(timesheet.activity)
         });
         if (response.success) {
-          await mountIndicator(timesheetId, "Synced");
+          if (isMounted(timesheetId)) {
+            statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.SYNCED };
+          } else {
+            await mountIndicator(timesheetId, Status.SYNCED);
+          }
         } else {
-          await mountIndicator(timesheetId, "Error");
+          if (isMounted(timesheetId)) {
+            statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.ERROR };
+          } else {
+            await mountIndicator(timesheetId, Status.ERROR);
+          }
           console.error("Failed to update calendar event:", response.error);
         }
       } catch (error) {
-        await mountIndicator(timesheetId, "Error");
+        if (isMounted(timesheetId)) {
+          statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.ERROR };
+        } else {
+          await mountIndicator(timesheetId, Status.ERROR);
+        }
         console.error("Error handling timesheet modification:", error);
       }
     };
@@ -261,72 +305,83 @@ export default defineContentScript({
     observer.observe(document, { childList: true, subtree: true });
 
     // Global submit event listener for timesheets/{ID}/edit
-    document.addEventListener(
-      "submit",
-      async e => {
-        const target = e.target as HTMLFormElement;
-        if (!target || !target.action) {
+    document.addEventListener("submit", async e => {
+      const target = e.target as HTMLFormElement;
+      if (!target || !target.action) {
+        return;
+      }
+      const url = new URL(target.action);
+
+      const editMatch = /\/timesheet\/(\d+)\/edit$/.exec(url.pathname);
+      if (editMatch) {
+        const timesheetId = editMatch[1];
+        if (isMounted(timesheetId)) {
+          statusMultiple.value[timesheetId] = Status.PROCESSING;
+        } else {
+          await mountIndicator(timesheetId, Status.PROCESSING);
+        }
+        const timesheet = await getTimesheetById(Number(timesheetId));
+        const response = await sendMessage(MessageType.UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID, {
+          timesheet,
+          project: await getProjectById(timesheet.project),
+          activity: await getActivityById(timesheet.activity)
+        });
+        if (response.success) {
+          if (isMounted(timesheetId)) {
+            statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.SYNCED };
+          } else {
+            await mountIndicator(timesheetId, Status.SYNCED);
+          }
           return;
         }
-        const url = new URL(target.action);
 
-        const editMatch = /\/timesheet\/(\d+)\/edit$/.exec(url.pathname);
-        if (editMatch) {
-          const timesheetId = editMatch[1];
-          await mountIndicator(timesheetId, "Processing");
-          const timesheet = await getTimesheetById(Number(timesheetId));
-          const response = await sendMessage(MessageType.UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID, {
-            timesheet,
-            project: await getProjectById(timesheet.project),
-            activity: await getActivityById(timesheet.activity)
-          });
-          if (response.success) {
-            await mountIndicator(timesheetId, "Synced");
-            return;
-          }
-          await mountIndicator(timesheetId, "Error");
-          console.error("Failed to update calendar event:", response.error);
+        if (isMounted(timesheetId)) {
+          statusMultiple.value = { ...statusMultiple.value, [timesheetId]: Status.ERROR };
+        } else {
+          await mountIndicator(timesheetId, Status.ERROR);
+        }
+        console.error("Failed to update calendar event:", response.error);
+        return;
+      }
+
+      if (url.pathname.endsWith("/timesheet/create")) {
+        const activeTimesheets = await getActiveTimesheet();
+        if (activeTimesheets) {
           return;
         }
-
-        if (url.pathname.endsWith("/timesheet/create")) {
-          const activeTimesheets = await getActiveTimesheet();
-          if (activeTimesheets) {
-            return;
-          }
-          const recentTimesheets = await getTimesheets({ size: "1", order: "DESC" });
-          if (!recentTimesheets || recentTimesheets.length === 0) {
-            return;
-          }
-          const recent = recentTimesheets[0];
-          const recentEntity = await getTimesheetById(Number(recent.id));
-          await mountIndicator(recent.id.toString(), "Processing");
-          try {
-            const [projectObj, activityObj] = await Promise.all([
-              getProjectById(recentEntity.project),
-              getActivityById(recentEntity.activity)
-            ]);
-            await sendMessage(MessageType.CREATE_CALENDAR_EVENT, {
-              timesheet: recentEntity,
-              project: projectObj,
-              activity: activityObj
-            });
-            await mountIndicator(recent.id.toString(), "Synced");
-          } catch {
-            await mountIndicator(recent.id.toString(), "Error");
-          }
+        const recentTimesheets = await getTimesheets({ size: "1", order: "DESC" });
+        if (!recentTimesheets || recentTimesheets.length === 0) {
+          return;
         }
-      },
-      { capture: true }
+        const recent = recentTimesheets[0];
+        const recentEntity = await getTimesheetById(recent.id);
+        if (isMounted(recent.id.toString())) {
+          statusMultiple.value = { ...statusMultiple.value, [recent.id.toString()]: Status.PROCESSING };
+        } else {
+          await mountIndicator(recent.id.toString(), Status.PROCESSING);
+        }
+        const [projectObj, activityObj] = await Promise.all([
+          getProjectById(recentEntity.project),
+          getActivityById(recentEntity.activity)
+        ]);
+        await sendMessage(MessageType.CREATE_CALENDAR_EVENT, {
+          timesheet: recentEntity,
+          project: projectObj,
+          activity: activityObj
+        });
+        if (isMounted(recent.id.toString())) {
+          statusMultiple.value = { ...statusMultiple.value, [recent.id.toString()]: Status.SYNCED };
+        } else {
+          await mountIndicator(recent.id.toString(), Status.SYNCED);
+        }
+      }
+    },
+    { capture: true }
     );
-
-    let timesheetIdToDelete: string | null = null;
-
     const modalObserver = new MutationObserver(async (mutations, observer) => {
       if (!timesheetIdToDelete) {
         return;
       }
-
       for (const mutation of mutations) {
         if (mutation.removedNodes.length <= 0) {
           continue;

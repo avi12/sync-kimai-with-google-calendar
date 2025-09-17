@@ -1,10 +1,8 @@
 import { mount, unmount } from "svelte";
-import CsUiNavbarIndicator from "@/entrypoints/kimai-navbar.content/CsUiNavbarIndicator.svelte";
-import { Status } from "@/lib/kimai/status";
-import { MessageType, sendMessage } from "@/lib/messaging";
+import CsUiNavbarIndicator from "./CsUiNavbarIndicator.svelte";
 
 function getAnchor() {
-  return document.querySelector("a[href*=create], a[href*=stop]")?.closest("ul")?.parentElement;
+  return document.querySelector("a[href*=create], a[href*=stop]")?.closest("ul");
 }
 
 export default defineContentScript({
@@ -37,22 +35,9 @@ export default defineContentScript({
       append: "first",
       anchor,
       async onMount(container) {
-        let initialStatus = Status.READY;
-
-        try {
-          const tokenResponse = await sendMessage(MessageType.VERIFY_GOOGLE_TOKEN);
-          const isTokenValid = tokenResponse.success;
-          if (!isTokenValid) {
-            initialStatus = Status.RE_AUTH_GOOGLE;
-          }
-        } catch {
-          initialStatus = Status.ERROR;
-        }
-
         return mount(CsUiNavbarIndicator, {
           target: container,
           props: {
-            initialStatus,
             elUl: anchor
           }
         });
@@ -65,8 +50,5 @@ export default defineContentScript({
     });
 
     ui.mount();
-
-    ctx.onInvalidated(() => {
-    });
   }
 });

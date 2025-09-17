@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { status } from "@/lib/content-script-status.svelte";
   import { Status } from "@/lib/kimai/status";
   import { getActiveTimesheet, getActivityById, getProjectById, getTimesheets } from "@/lib/kimai-api";
   import { MessageType, sendMessage } from "@/lib/messaging";
@@ -7,12 +8,10 @@
   const showReauthenticationButton = $state<boolean>(false);
 
   interface Props {
-    initialStatus: Status;
     elUl: HTMLElement
   }
 
-  const { initialStatus, elUl }: Props = $props();
-  let status = $state<Status>(initialStatus);
+  const { elUl }: Props = $props();
 
   async function isRefreshTokenVerified(): Promise<boolean> {
     const response = await sendMessage(MessageType.VERIFY_GOOGLE_TOKEN);
@@ -20,20 +19,20 @@
       return false;
     }
     const elStop = isCurrentlyTracking();
-    status = elStop ? Status.TRACKING : Status.READY;
+    status.value = elStop ? Status.TRACKING : Status.READY;
     return true;
   }
 
   async function reauthenticate() {
-    status = Status.PROCESSING;
+    status.value = Status.PROCESSING;
     const response = await sendMessage(MessageType.GOOGLE_AUTHENTICATION);
     if (!response) {
-      status = Status.ERROR;
+      status.value = Status.ERROR;
       return;
     }
 
     if (!(await isRefreshTokenVerified())) {
-      status = Status.RE_AUTH_GOOGLE;
+      status.value = Status.RE_AUTH_GOOGLE;
     }
   }
 
@@ -64,7 +63,7 @@
   }
 
   async function processStoppedTimesheet() {
-    status = Status.PROCESSING;
+    status.value = Status.PROCESSING;
     const timesheets = await getTimesheets({ size: "1", order: "DESC" });
     if (timesheets.length === 0) {
       return;
@@ -82,11 +81,11 @@
     });
 
     if (result.success) {
-      status = Status.SYNCED;
+      status.value = Status.SYNCED;
       return;
     }
 
-    status = Status.ERROR;
+    status.value = Status.ERROR;
     console.log("Error creating calendar event:", result.error);
   }
 
@@ -104,21 +103,35 @@
   }, { capture: true });
 
   onMount(() => {
-    let isPreviousStopButtonVisible = isCurrentlyTracking();
+    let isPreviousStopButtonVisible: boolean; // Declare here
 
-    if (isPreviousStopButtonVisible) {
-      status = Status.TRACKING;
-    }
+    (async () => {
+      try {
+        const tokenResponse = await sendMessage(MessageType.VERIFY_GOOGLE_TOKEN);
+        const isTokenValid = tokenResponse.success;
+        if (!isTokenValid) {
+          status.value = Status.RE_AUTH_GOOGLE;
+        }
+      } catch {
+        status.value = Status.ERROR;
+      }
+
+      isPreviousStopButtonVisible = isCurrentlyTracking(); // Assign value here
+
+      if (isPreviousStopButtonVisible) {
+        status.value = Status.TRACKING;
+      }
+    })();
 
     const handleStopButtonChange = async () => {
       const isCurrentStopButtonVisible = isCurrentlyTracking();
 
-      if (isPreviousStopButtonVisible && !isCurrentStopButtonVisible && status !== Status.PROCESSING) {
+      if (isPreviousStopButtonVisible && !isCurrentStopButtonVisible && status.value !== Status.PROCESSING) {
         await processStoppedTimesheet();
       }
 
       if (isCurrentStopButtonVisible) {
-        status = Status.TRACKING;
+        status.value = Status.TRACKING;
       }
 
       isPreviousStopButtonVisible = isCurrentStopButtonVisible;
@@ -129,10 +142,10 @@
       const isCreateButtonVisibleNow = isCreateButtonVisible();
       const isReady = isCreateButtonVisibleNow &&
         isCreateButtonVisibleInitially &&
-        status !== Status.TRACKING &&
-        !(status === Status.SYNCED || status === Status.RE_AUTH_GOOGLE || status === Status.ERROR || status === Status.CONTEXT_DESTROYED);
+        status.value !== Status.TRACKING &&
+        !(status.value === Status.SYNCED || status.value === Status.RE_AUTH_GOOGLE || status.value === Status.ERROR || status.value === Status.CONTEXT_DESTROYED);
       if (isReady) {
-        status = Status.READY;
+        status.value = Status.READY;
       }
     };
 
@@ -152,6 +165,14 @@
       createButtonObserver.observe(elCreateContainer, { attributes: true, attributeFilter: ["style"] });
     }
 
+    setInterval(async () => {
+      try {
+        await sendMessage(MessageType.HEALTH_CHECK);
+      } catch{
+        status.value = Status.CONTEXT_DESTROYED;
+      }
+    }, 100);
+
     return () => {
       stopButtonObserver?.disconnect();
       createButtonObserver?.disconnect();
@@ -165,12 +186,11 @@
       Re-authenticate
     </button>
   {/if}
-  {#if status === Status.CONTEXT_DESTROYED}
+  {#if status.value === Status.CONTEXT_DESTROYED}
     <div class="status-message">
-      <p>The extension has been updated. Please reload the page to continue.</p>
-      <button onclick={() => location.reload()}>Reload</button>
+      Context invalidated: <button onclick={() => location.reload()}>Reload</button>
     </div>
-  {:else if status === Status.SYNCED}
+  {:else if status.value === Status.SYNCED}
     <div class="status-icon synced">
       <svg class="checkmark" viewBox="0 0 24 24">
         <path class="checkmark-path" fill="none" stroke="currentColor" stroke-width="2"
@@ -178,7 +198,7 @@
       </svg>
       <span>Synced</span>
     </div>
-  {:else if status === Status.RE_AUTH_GOOGLE}
+  {:else if status.value === Status.RE_AUTH_GOOGLE}
     <div class="status-icon reauth">
       <svg class="key-icon" viewBox="0 0 24 24">
         <path fill="currentColor"
@@ -186,18 +206,7 @@
       </svg>
       <span>Login</span>
     </div>
-  {:else if status === Status.KIMAI_CREDENTIALS}
-    <div class="status-icon credentials-error">
-      <svg class="warning-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"
-        stroke-linecap="round" stroke-linejoin="round">
-        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-        <path d="M12 9v2m0 4v.01"></path>
-        <path
-          d="M5 19h14a2 2 0 0 0 1.84 -2.75l-7.1 -12.25a2 2 0 0 0 -3.5 0l-7.1 12.25a2 2 0 0 0 1.75 2.75"></path>
-      </svg>
-      <span>Kimai credentials missing or invalid</span>
-    </div>
-  {:else if status === Status.ERROR}
+  {:else if status.value === Status.ERROR}
     <div class="status-icon error">
       <svg class="error-icon" viewBox="0 0 24 24">
         <path fill="currentColor"
@@ -206,7 +215,7 @@
       <span>Error</span>
     </div>
 
-  {:else if status === Status.READY}
+  {:else if status.value === Status.READY}
     <div class="status-icon ready">
       <svg class="ready-icon" viewBox="0 0 24 24">
         <path fill="currentColor"
@@ -214,7 +223,7 @@
       </svg>
       Ready to track
     </div>
-  {:else if status === Status.TRACKING}
+  {:else if status.value === Status.TRACKING}
     <div class="status-icon tracking">
       <svg class="timer-icon" viewBox="0 0 24 24">
         <path fill="currentColor"
@@ -222,7 +231,7 @@
       </svg>
       <span>Tracking</span>
     </div>
-  {:else if status === Status.PROCESSING}
+  {:else if status.value === Status.PROCESSING}
     <div class="status-icon loading">
       <svg class="spinner" viewBox="0 0 50 50">
         <circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
@@ -265,12 +274,15 @@
 
   .status-message {
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
     gap: 0.5em;
 
-    p {
-      text-transform: unset;
+    button {
+      border: none;
+      background-color: hsl(356deg 100% 51%);
+      color: white;
+      cursor: pointer;
+      font: inherit;
     }
   }
 
@@ -341,10 +353,6 @@
     100% {
       opacity: 1;
     }
-  }
-
-  .warning-icon {
-    animation: pulse-warning 1.5s infinite alternate;
   }
 
   .error-icon {

@@ -11,7 +11,8 @@ export enum MessageType {
   RETRY_PENDING_REQUESTS = "RETRY_PENDING_REQUESTS",
   SYNC_TODAYS_TIMESHEETS = "SYNC_TODAYS_TIMESHEETS",
   UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID = "UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID",
-  DELETE_CALENDAR_EVENT_BY_TIMESHEET_ID = "DELETE_CALENDAR_EVENT_BY_TIMESHEET_ID"
+  DELETE_CALENDAR_EVENT_BY_TIMESHEET_ID = "DELETE_CALENDAR_EVENT_BY_TIMESHEET_ID",
+  HEALTH_CHECK = "HEALTH_CHECK"
 }
 
 export const KIMAI_EXT_PROP_KEY = "kimaiTimesheetId";
@@ -44,6 +45,7 @@ export interface ProtocolMap {
   [MessageType.UPDATE_CALENDAR_EVENT_BY_TIMESHEET_ID]: (
     payload: UpdateCalendarEventByTimesheetIdPayload
   ) => MessageResponse;
+  [MessageType.HEALTH_CHECK]: () => void
 }
 
 export type MessageResponse<T = unknown> = { success: true; payload: T } | { success: false; error: string };

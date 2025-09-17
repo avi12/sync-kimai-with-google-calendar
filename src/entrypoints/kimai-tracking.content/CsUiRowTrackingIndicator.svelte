@@ -1,24 +1,34 @@
 <script lang="ts">
-  import { TrackingStatus } from "@/entrypoints/kimai-tracking.content/index";
+  import { statusMultiple } from "@/lib/content-script-status.svelte";
+  import { Status } from "@/lib/kimai/status";
 
   interface Props {
-    initialStatus: TrackingStatus;
     timesheetId: string;
   }
 
-  const { initialStatus: status, timesheetId }: Props = $props();
+  const { timesheetId }: Props = $props();
+
+  const currentStatus = $derived(statusMultiple.value[timesheetId] || Status.READY);
 </script>
 
-<span class="kimai-row-indicator" data-timesheet-id={timesheetId} data-status={status}>
-  {#if status === "Tracking" || status === "Processing"}
-    <svg class="spinner" viewBox="0 0 50 50" role="img" aria-label={status}>
+<span class="kimai-row-indicator" data-timesheet-id={timesheetId} data-status={currentStatus}>
+  {#if currentStatus === Status.TRACKING || currentStatus === Status.PROCESSING}
+    <svg class="spinner" viewBox="0 0 50 50" role="img" aria-label={currentStatus}>
       <circle class="path" cx="25" cy="25" r="20" stroke-width="5"/>
     </svg>
   {/if}
-  <span class="label">{status}</span>
+  <span class="label">{currentStatus}</span>
 </span>
 
 <style>
+  :global {
+    body{
+      font: 1em Inter, Arial, sans-serif;
+      margin: 0;
+      color-scheme: light dark;
+    }
+  }
+
   .kimai-row-indicator {
     display: inline-flex;
     align-items: center;
@@ -31,22 +41,22 @@
     padding: 4px 6px;
     transition: all 0.2s ease-in-out;
 
-    &[data-status="Tracking"] {
+    &[data-status="TRACKING"] {
       background-color: #e0f7fa;
       color: #00796b;
     }
 
-    &[data-status="Processing"] {
+    &[data-status="PROCESSING"] {
       background-color: #fff3e0;
       color: #ef6c00;
     }
 
-    &[data-status="Synced"] {
+    &[data-status="SYNCED"] {
       background-color: #e8f5e9;
       color: #2e7d32;
     }
 
-    &[data-status="Error"] {
+    &[data-status="ERROR"] {
       background-color: #ffebee;
       color: #c62828;
     }

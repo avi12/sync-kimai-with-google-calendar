@@ -132,10 +132,9 @@
     html {
       --bg-color-html: hsl(208deg 100% 97%);
 
-      font-size: max(1rem, 18px);
-      background-color: var(--bg-color-html);
-      width: 350px;
       margin: 0;
+      color-scheme: light dakr;
+      color: var(--text-color);
 
       @media (prefers-color-scheme: dark) {
         --bg-color-html: hsl(222deg 47% 11%);
@@ -143,7 +142,10 @@
     }
 
     body {
+      font: max(1rem, 16px) Inter, Arial, sans-serif;
+      background-color: var(--bg-color-html);
       margin: 0;
+      width: 350px;
     }
 
     h1 {

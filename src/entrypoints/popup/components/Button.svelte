@@ -81,6 +81,10 @@
     --btn-hover-bg: hsl(197deg 71% 90%);
   }
 
+  .md {
+    padding: 0.5rem 1rem;
+  }
+
   .full-width {
     width: 100%;
   }
