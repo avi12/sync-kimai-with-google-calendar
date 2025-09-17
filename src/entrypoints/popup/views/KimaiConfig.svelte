@@ -174,8 +174,8 @@
   }
 
   .checkmark-svg {
-    width: 1.2em;
-    height: 1.2em;
+    width: 1em;
+    height: 1em;
     display: inline-block;
     vertical-align: middle;
     margin-right: 0.5em;
@@ -199,8 +199,8 @@
   }
 
   .forbidden-svg {
-    width: 1.2em;
-    height: 1.2em;
+    width: 1em;
+    height: 1em;
     display: inline-block;
     vertical-align: middle;
     margin-right: 0.5em;
