@@ -25,3 +25,4 @@ stats-*.json
 
 .env
 .output
+.gemini/
