@@ -31,7 +31,7 @@ export default defineConfig({
     return manifest;
   },
   hooks: {
-    "build:manifestGenerated"(wxt, manifest) {
+    "build:manifestGenerated"(_, manifest) {
       delete manifest.content_scripts;
     }
   },
