@@ -2,7 +2,7 @@
   "name": "kimai-google-calendar",
   "displayName": "Sync Kimai with Google Calendar",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "type": "module",
   "scripts": {
     "dev": "wxt",
