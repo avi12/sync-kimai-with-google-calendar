@@ -6,7 +6,5 @@ import { MessageType, onMessage } from "@/lib/messaging";
 export default defineBackground(() => {
   registerAuthListeners();
   registerEventListeners();
-
-  onMessage(MessageType.HEALTH_CHECK, () => {});
 });
 

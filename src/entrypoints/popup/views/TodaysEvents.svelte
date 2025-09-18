@@ -200,12 +200,12 @@
     animation: rotate 2s linear infinite;
     height: 1em;
     width: 1em;
-  }
 
-  .spinner .path {
-    stroke: currentcolor;
-    stroke-linecap: round;
-    animation: dash 1.5s ease-in-out infinite;
+    & .path {
+      stroke: currentcolor;
+      stroke-linecap: round;
+      animation: dash 1.5s ease-in-out infinite;
+    }
   }
 
   @keyframes rotate {

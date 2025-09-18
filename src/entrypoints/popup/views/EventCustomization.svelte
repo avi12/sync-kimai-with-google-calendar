@@ -112,7 +112,7 @@
     border-radius: 0.5em;
     color: white;
     position: relative;
-    font-family: "Google Sans Text", "Google Sans", Helvetica, Arial, sans-serif;
+    font: 12px "Google Sans Text", "Google Sans", Helvetica, Arial, sans-serif;
     overflow: clip;
     background-color: var(--light-color);
 

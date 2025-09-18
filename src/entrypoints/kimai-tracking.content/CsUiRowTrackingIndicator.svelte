@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { statusMultiple } from "@/lib/content-script-status.svelte";
+  import CsUiTrackingSpinner from "@/lib/CsUiTrackingSpinner.svelte";
+  import { statusMultiple } from "@/lib/content-script-utils.svelte.js";
   import { Status } from "@/lib/kimai/status";
 
   interface Props {
@@ -12,9 +13,11 @@
 </script>
 
 <span class="kimai-row-indicator" data-timesheet-id={timesheetId} data-status={currentStatus}>
-  {#if currentStatus === Status.TRACKING || currentStatus === Status.PROCESSING}
-    <svg class="spinner" viewBox="0 0 50 50" role="img" aria-label={currentStatus}>
-      <circle class="path" cx="25" cy="25" r="20" stroke-width="5"/>
+  {#if currentStatus === Status.TRACKING}
+    <CsUiTrackingSpinner size={16} />
+  {:else if currentStatus === Status.PROCESSING}
+    <svg class="spinner" viewBox="0 0 50 50" role="img" aria-label="Processing">
+      <circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5"/>
     </svg>
   {/if}
   <span class="label">{currentStatus}</span>
@@ -75,7 +78,7 @@
   }
 
   @keyframes spin {
-    100% {
+    to {
       transform: rotate(360deg);
     }
   }

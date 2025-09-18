@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { status } from "@/lib/content-script-status.svelte";
+  import CsUiTrackingSpinner from "@/lib/CsUiTrackingSpinner.svelte";
+  import { isCurrentlyTracking, status } from "@/lib/content-script-utils.svelte.js";
   import { Status } from "@/lib/kimai/status";
   import { getActiveTimesheet, getActivityById, getProjectById, getTimesheets } from "@/lib/kimai-api";
   import { MessageType, sendMessage } from "@/lib/messaging";
@@ -8,17 +9,19 @@
   const showReauthenticationButton = $state<boolean>(false);
 
   interface Props {
-    elUl: HTMLElement
+    elUl: HTMLElement;
+    initialStatus: Status;
   }
 
-  const { elUl }: Props = $props();
+  const { elUl, initialStatus }: Props = $props();
+  status.value = initialStatus;
 
   async function isRefreshTokenVerified(): Promise<boolean> {
     const response = await sendMessage(MessageType.VERIFY_GOOGLE_TOKEN);
     if (!response) {
       return false;
     }
-    const elStop = isCurrentlyTracking();
+    const elStop = isCurrentlyTracking(elUl);
     status.value = elStop ? Status.TRACKING : Status.READY;
     return true;
   }
@@ -36,19 +39,6 @@
     }
   }
 
-  function isCurrentlyTracking() {
-    const elStop = elUl.querySelector("a[href*=stop]");
-    if (!elStop) {
-      return false;
-    }
-    const elStopContainer = elStop!.closest("li");
-    if (!elStopContainer) {
-      return false;
-    }
-    const { display } = getComputedStyle(elStopContainer);
-    return display !== "none";
-  }
-
   function isCreateButtonVisible() {
     const elCreate = elUl.querySelector("a[href*=create]");
     if (!elCreate) {
@@ -64,6 +54,7 @@
 
   async function processStoppedTimesheet() {
     status.value = Status.PROCESSING;
+    console.trace("processStoppedTimesheet");
     const timesheets = await getTimesheets({ size: "1", order: "DESC" });
     if (timesheets.length === 0) {
       return;
@@ -103,29 +94,10 @@
   }, { capture: true });
 
   onMount(() => {
-    let isPreviousStopButtonVisible: boolean; // Declare here
-
-    (async () => {
-      try {
-        const tokenResponse = await sendMessage(MessageType.VERIFY_GOOGLE_TOKEN);
-        const isTokenValid = tokenResponse.success;
-        if (!isTokenValid) {
-          status.value = Status.RE_AUTH_GOOGLE;
-        }
-      } catch {
-        status.value = Status.ERROR;
-      }
-
-      isPreviousStopButtonVisible = isCurrentlyTracking(); // Assign value here
-
-      if (isPreviousStopButtonVisible) {
-        status.value = Status.TRACKING;
-      }
-    })();
+    let isPreviousStopButtonVisible = initialStatus === Status.TRACKING;
 
     const handleStopButtonChange = async () => {
-      const isCurrentStopButtonVisible = isCurrentlyTracking();
-
+      const isCurrentStopButtonVisible = isCurrentlyTracking(elUl);
       if (isPreviousStopButtonVisible && !isCurrentStopButtonVisible && status.value !== Status.PROCESSING) {
         await processStoppedTimesheet();
       }
@@ -140,9 +112,11 @@
     const isCreateButtonVisibleInitially = isCreateButtonVisible();
     const handleCreateButtonChange = async () => {
       const isCreateButtonVisibleNow = isCreateButtonVisible();
+
       const isReady = isCreateButtonVisibleNow &&
         isCreateButtonVisibleInitially &&
         status.value !== Status.TRACKING &&
+        status.value !== Status.PROCESSING &&
         !(status.value === Status.SYNCED || status.value === Status.RE_AUTH_GOOGLE || status.value === Status.ERROR || status.value === Status.CONTEXT_DESTROYED);
       if (isReady) {
         status.value = Status.READY;
@@ -165,13 +139,6 @@
       createButtonObserver.observe(elCreateContainer, { attributes: true, attributeFilter: ["style"] });
     }
 
-    setInterval(async () => {
-      try {
-        await sendMessage(MessageType.HEALTH_CHECK);
-      } catch{
-        status.value = Status.CONTEXT_DESTROYED;
-      }
-    }, 100);
 
     return () => {
       stopButtonObserver?.disconnect();
@@ -188,7 +155,8 @@
   {/if}
   {#if status.value === Status.CONTEXT_DESTROYED}
     <div class="status-message">
-      Context invalidated: <button onclick={() => location.reload()}>Reload</button>
+      Context invalidated:
+      <button onclick={() => location.reload()}>Reload</button>
     </div>
   {:else if status.value === Status.SYNCED}
     <div class="status-icon synced">
@@ -224,15 +192,12 @@
       Ready to track
     </div>
   {:else if status.value === Status.TRACKING}
-    <div class="status-icon tracking">
-      <svg class="timer-icon" viewBox="0 0 24 24">
-        <path fill="currentColor"
-          d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
-      </svg>
+    <div class="status-icon">
+      <CsUiTrackingSpinner size={24}/>
       <span>Tracking</span>
     </div>
   {:else if status.value === Status.PROCESSING}
-    <div class="status-icon loading">
+    <div class="status-icon">
       <svg class="spinner" viewBox="0 0 50 50">
         <circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
       </svg>
@@ -296,14 +261,14 @@
     animation: rotate 2s linear infinite;
 
     .path {
-      stroke: var(--color-loading, #3498db);
+      stroke: white;
       stroke-linecap: round;
       animation: dash 1.5s ease-in-out infinite;
     }
   }
 
   @keyframes rotate {
-    100% {
+    to {
       transform: rotate(360deg);
     }
   }
@@ -326,7 +291,7 @@
   }
 
   .checkmark {
-    color: var(--color-success, #28a745);
+    color: white;
 
     .checkmark-path {
       stroke-dasharray: 1000;
@@ -398,10 +363,6 @@
       transform: scale(1);
       opacity: 0.8;
     }
-  }
-
-  .timer-icon {
-    animation: spin-timer 2s linear infinite;
   }
 
   @keyframes spin-timer {

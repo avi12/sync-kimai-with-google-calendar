@@ -98,16 +98,32 @@
     }
 
     // Register content scripts
-    const ids = (await browser.scripting.getRegisteredContentScripts()).map(({ id }) => id);
-    await browser.scripting.unregisterContentScripts({ ids });
+    const registered = await browser.scripting.getRegisteredContentScripts();
+    const registeredIds = registered.map(({ id }) => id);
+
+    const toRegister = [];
+    const toUpdate = [];
 
     for (const id of contentScriptIds) {
-      await browser.scripting.registerContentScripts([{
+      const script = {
         id,
         js: [`content-scripts/${id}.js`],
         css: [`content-scripts/${id}.css`],
         matches: [`${kimaiCredentials.instanceUrl}/*`]
-      }]);
+      };
+      if (!registeredIds.includes(id)) {
+        toRegister.push(script);
+      } else {
+        toUpdate.push(script);
+      }
+    }
+
+    if (toRegister.length > 0) {
+      await browser.scripting.registerContentScripts(toRegister);
+    }
+
+    if (toUpdate.length > 0) {
+      await browser.scripting.updateContentScripts(toUpdate);
     }
     isVerifying = false;
     showCheckmark = true;

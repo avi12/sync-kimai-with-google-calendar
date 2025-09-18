@@ -61,10 +61,8 @@ export async function getTimesheets(params: GetTimesheetsParams = {}) {
  * @returns A promise that resolves with the active timesheet record, or null if there is none.
  */
 export async function getActiveTimesheet() {
-  const [activeTimesheet] = await kimaiApiFetch<TimesheetCollectionExpanded[]>(
-    "timesheets/active"
-  );
-  return activeTimesheet || null;
+  const activeTimesheet = await getTimesheets({ active: "1" });
+  return activeTimesheet.length > 0 ? activeTimesheet[0] : null;
 }
 
 /**
