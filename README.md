@@ -15,7 +15,7 @@ reflected in their Google Calendar for better visibility and scheduling.
 - Creates new Google Calendar events for new Kimai entries.
 - Updates existing Google Calendar events when corresponding Kimai entries are modified.
 - User-friendly interface for Google Account authentication and status display.
-- In-popup settings configuration for Kimai credentials and Google Calendar preferences.
+- In-popup settings configuration for Kimai instance URL and Google Calendar preferences.
 - Connection testing for Kimai instance.
 - Color-coded event types for better organization.
 - Toggleable settings panel for easy access.
@@ -28,133 +28,118 @@ reflected in their Google Calendar for better visibility and scheduling.
 - **Kimai REST API**: To fetch time entry data from the user's Kimai instance.
 - **Google Calendar API**: To create, update, and manage calendar events.
 
-## Prerequisites
+## Setup Instructions
+
+### 1. Prerequisites and Initial Setup
 
 Before you begin, ensure you have the following:
 
-- [Node.js](https://nodejs.org/) (LTS version recommended)
-- [pnpm](https://pnpm.io/installation) package manager
+- [Node.js](https://nodejs.org) (LTS version recommended)
+- [pnpm](https://pnpm.io/installation)
 - An active Kimai instance (self-hosted or cloud)
-- A Google Account
 
-## Setup Instructions
-
-### 1. Clone the Repository
-
-### 2. Install Dependencies
+Then, clone the repository and install dependencies:
 
 ```bash
-pnpm install
+git clone https://github.com/avi12/sync-kimai-with-google-calendar.git
+cd sync-kimai-with-google-calendar
+pnpm i
 ```
 
-### 3. Obtain API Credentials
+### 2. Obtain API Credentials
 
-#### a. Kimai API Credentials
+Before creating your Google Cloud Platform project, you need to establish a consistent extension ID by following the
+appropriate guide(s):
 
-To allow the extension to access your Kimai data, you need to generate an API token:
+**For Chrome:**
 
-1. Log in to your Kimai instance.
-2. Navigate to your **User Profile** or **API Settings** section (this might vary slightly depending on your Kimai
-   version).
-3. Look for an option to create or manage **API tokens** or **API passwords**.
-4. Generate a new API token or set a password.
-5. **Copy the Kimai instance URL (e.g., `https://your-kimai-instance.com`) and the generated API Token.** You will need
-   these later.
+1. Follow the instructions
+   at [Chrome Extension OAuth2 Integration Guide](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth) to
+   set up your extension ID. This ensures your extension has a consistent ID across sessions, which is required for
+   OAuth redirect URIs.
 
-_Note: The exact steps might differ based on your Kimai version and configuration. Consult your Kimai documentation if
-needed._
+2. Build the extension
+   1. Run `pnpm build`
+   2. Open `chrome://extensions`, toggle on **Developer mode**
+   3. Load the unpacked built extension into Chrome, e.g. drag-drop the directory
+   4. Copy the persistent extension ID
 
-#### b. Google Calendar API Credentials (OAuth 2.0 Client ID)
+3. Go to the [Google Cloud Console](https://console.cloud.google.com)
 
-To allow the extension to access your Google Calendar, you need to create OAuth 2.0 credentials:
+4. Create a new project or select an existing one
 
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/)
-2. **Create a new project** or select an existing one.
-3. Enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
-4. **Configure the OAuth consent screen:**
+5. Enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
 
-- Go to **APIs & Services > OAuth consent screen**.
-- Choose **External** user type (unless you are a Google Workspace user and this is an internal app).
-- Fill in the required information (App name, User support email, Developer contact information).
-- **Scopes:** Add the `https://www.googleapis.com/auth/calendar.events` scope. This allows the extension to create,
-  read, update, and delete events on your calendars.
-- Add test users if your app is in testing mode.
+6. **Create OAuth 2.0 Client ID:**
 
-5. **Create OAuth 2.0 Client ID:**
+   1. Go to [Clients](https://console.developers.google.com/auth/clients)
+   2. Click **Create client**
+   3. For **Application type**, select **Web application**
+   4. Give your OAuth client a name (e.g., "Kimai Sync Extension Client")
+   5. **Authorized redirect URI:** Add `https://<extension-id>.chromiumapp.org/` to the list, where `<extension-id>` is
+     the ID copied earlier
+   6. Click **Create**
 
-   - Go to **APIs & Services > Credentials**.
-   - Click **+ CREATE CREDENTIALS** and select **OAuth client ID**.
-   - For **Application type**, select **Web application**.
-   - Give your OAuth client ID a name (e.g., "Kimai Sync Extension Client").
-   - **Authorized redirect URIs:** Add `https://<extension-id>.chromiumapp.org/` (or the equivalent for other browsers)
-     to the list.
-   - During development with WXT (`pnpm dev`), the extension ID is usually generated and can be found on the
-     `chrome://extensions` page after loading the unpacked extension.
-   - For a published extension, you'll get a stable ID from the respective browser's web store.
-   - It will look something like: `abcdefghijklmnopqrstuvwxyzabcdef`
-   - Click **CREATE**.
+7. Create in the root directory `.env`
 
-6. Create in the root directory `.env`.
+8. **Copy your Client ID and Client Secret** and paste them as `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_SECRET`
+   respectively.
+
+**For Firefox:**
+
+1. In `wxt.config.ts` modify the `gecko.id` as needed
+2. Build the extension
+   1. Run `pnpm build:firefox`
+   2. Follow [this guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+   3. In `addons:debugging`, click **Inspect** next to the extension
+   4. Run `chrome.identity.getRedirectURL()`
+   5. Copy the redirect URI
+
+3. Go to the [Google Cloud Console](https://console.cloud.google.com)
+4. Create a new project or select an existing one
+5. Enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
+
+6. Create in the root directory `.env`
+
 7. **Copy your Client ID and Client Secret** and paste them as `VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_SECRET`
    respectively.
 
-\_Important: The redirect URI for browser extensions using `browser.identity.getRedirectURL()` is typically formatted
-as `https://<extension-id>.chromiumapp.org/` or `https://<extension-id>.extensions.allizom.org/` (for Firefox).
-
-### 4. Configure the Extension
+### 3. Configure the Extension
 
 Once the extension is built and loaded into your browser:
 
-1. Click the extension icon in your browser toolbar to open the popup.
-2. Click the "Settings" button to open the settings panel.
-3. Configure your Kimai credentials:
+1. Click the extension icon in your browser toolbar to open the popup page
+2. Login with Google
+3. Configure your Kimai connection:
+   1. Enter your Kimai Instance URL
+   2. Click "Save Credentials"
 
-- Enter your Kimai Instance URL
-- Enter your Kimai Username
-- Enter your Kimai Password
-- Click "Save Credentials"
-- Click "Test Connection" to verify your credentials work
-
-4. Configure your Google Calendar settings:
-
-- Enter your Calendar ID (or click "Use Primary Calendar" to auto-fill)
-- Enable synchronization if desired
-- Select an event color from the dropdown
-- Click "Save Configuration"
-
-5. You will then be prompted to authenticate with your Google Account via the extension's popup.
-
-Note: All settings are now available directly in the popup interface. The options page will redirect you to the popup for configuration.
-
-### 5. Build and Load the Extension
-
-#### Development Mode (with Hot Reloading)
-
+### 4. Pack the extension
 ```bash
-pnpm dev
+pnpm build:pack
+```
+or
+```bash
+pnpm build:pack:firefox
+```
+or
+```bash
+pnpm build:pack:all
 ```
 
-This command will build the extension and watch for changes. To load the extension in your browser (e.g., Chrome):
+### 5. Distribution
 
-1. Open Chrome and navigate to `chrome://extensions`.
-2. Enable **Developer mode** (toggle switch usually in the top right).
-3. Drag-drop the `.output/chrome-mv3` to the browser window.
+Chrome:
+1. Send the zip to anyone who wants to install it
 
-#### Production Build
+Firefox:
+1. Upload the zip to [AMO](https://addons.mozilla.org/en-US/developers/)
+2. If you want to distribute it publicly:
+   - Send the URL to the listing to anyone who wants to install it
+3. If you want to distribute it privately:
+   1. Wait until it gets approved
+   2. Download and share the XPI file with anyone who wants to install it
 
-```bash
-pnpm build
-```
 
-This command will create a production-ready build of the extension in the `.output` directory. You can then package the
-appropriate subfolder (e.g., `.output/chrome-mv3.zip`) for submission to browser web stores.
-
-## How It Works
-
-The extension's background script periodically fetches time entries from your Kimai instance using the Kimai API. It
-then uses the Google Calendar API to:
-
-- Create new calendar events for Kimai entries not yet synced.
-- Update existing calendar events if the corresponding Kimai entries have changed.
-
-Synchronization status and manual controls are available through the extension's popup.
+# License
+See the [license](https://github.com/avi12/sync-kimai-with-google-calendar/blob/main/LICENSE)
