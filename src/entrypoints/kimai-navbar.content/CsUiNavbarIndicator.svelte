@@ -11,9 +11,10 @@
   interface Props {
     elUl: HTMLElement;
     initialStatus: Status;
+    shouldCreateCalendarEvents?: boolean;
   }
 
-  const { elUl, initialStatus }: Props = $props();
+  const { elUl, initialStatus, shouldCreateCalendarEvents = true }: Props = $props();
   status.value = initialStatus;
 
   async function isRefreshTokenVerified(): Promise<boolean> {
@@ -53,6 +54,11 @@
   }
 
   async function processStoppedTimesheet() {
+    if (!shouldCreateCalendarEvents) {
+      status.value = Status.SYNCED;
+      return;
+    }
+
     status.value = Status.PROCESSING;
     console.trace("processStoppedTimesheet");
     const timesheets = await getTimesheets({ size: "1", order: "DESC" });

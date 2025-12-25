@@ -58,7 +58,8 @@ export default defineContentScript({
           target: container,
           props: {
             initialStatus,
-            elUl: elNavBar
+            elUl: elNavBar,
+            shouldCreateCalendarEvents: false
           }
         });
       },
