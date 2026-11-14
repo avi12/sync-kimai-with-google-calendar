@@ -1,5 +1,5 @@
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,15 +7,15 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-build
+node_modules/
+build/
 stats.html
 stats-*.json
-.wxt
+.wxt/
 
 # Editor directories and files
-.vscode
-.idea
+.vscode/
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
@@ -24,5 +24,5 @@ stats-*.json
 *.sw?
 
 .env
-.output
+.output/
 .gemini/
