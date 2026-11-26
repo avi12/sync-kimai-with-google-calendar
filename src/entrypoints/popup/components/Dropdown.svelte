@@ -23,7 +23,7 @@
   const listId = "dropdown-menu-" + Math.random().toString(36).slice(2, 11);
 
   function toSafeId(value: string) {
-    return value.replace(/[^a-zA-Z0-9-_]/g, "_")
+    return value.replace(/[^a-zA-Z0-9-_]/g, "_");
   }
 
   $effect(() => {

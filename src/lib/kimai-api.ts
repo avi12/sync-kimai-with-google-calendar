@@ -10,7 +10,6 @@ import {
   GetTimesheetsParams,
   Project,
   ProjectCollection,
-  TimesheetCollectionExpanded,
   TimesheetEntity
 } from "@/lib/types";
 
