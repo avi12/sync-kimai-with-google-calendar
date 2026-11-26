@@ -11,14 +11,14 @@
     "build:firefox": "wxt build -b firefox --mv3",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv3",
-    "build:pack": "pnpm build && pnpm zip",
-    "build:pack:firefox": "pnpm build:firefox && pnpm zip:firefox",
-    "build:pack:all": "pnpx concurrently \"pnpm build:pack\" \"pnpm build:pack:firefox\" --names \"Chrome,Firefox\"",
-    "lint": "pnpx eslint src",
-    "lint:fix": "pnpm lint --fix",
+    "build:pack": "bun run build && bun run zip",
+    "build:pack:firefox": "bun run build:firefox && bun run zip:firefox",
+    "build:pack:all": "bunx concurrently \"bun run build:pack\" \"bun run build:pack:firefox\" --names \"Chrome,Firefox\"",
+    "lint": "bunx eslint src",
+    "lint:fix": "bun run lint --fix",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "svelte-check": "pnpx svelte-check --tsconfig ./tsconfig.json"
+    "svelte-check": "bunx svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
     "@eslint/js": "^9.35.0",
@@ -51,5 +51,7 @@
     "http-status": "^2.1.0",
     "jwt-decode": "^4.0.0",
     "zod": "^4.1.9"
-  }
+  },
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": []
 }

@@ -35,7 +35,7 @@ reflected in their Google Calendar for better visibility and scheduling.
 Before you begin, ensure you have the following:
 
 - [Node.js](https://nodejs.org) (LTS version recommended)
-- [pnpm](https://pnpm.io/installation)
+- [Bun](https://bun.com)
 - An active Kimai instance (self-hosted or cloud)
 
 Then, clone the repository and install dependencies:
@@ -43,7 +43,7 @@ Then, clone the repository and install dependencies:
 ```bash
 git clone https://github.com/avi12/sync-kimai-with-google-calendar.git
 cd sync-kimai-with-google-calendar
-pnpm i
+bun install
 ```
 
 ### 2. Obtain API Credentials
@@ -59,7 +59,7 @@ appropriate guide(s):
    OAuth redirect URIs.
 
 2. Build the extension
-   1. Run `pnpm build`
+   1. Run `bun run build`
    2. Open `chrome://extensions`, toggle on **Developer mode**
    3. Load the unpacked built extension into Chrome, e.g. drag-drop the directory
    4. Copy the persistent extension ID
@@ -89,7 +89,7 @@ appropriate guide(s):
 
 1. In `wxt.config.ts` modify the `gecko.id` as needed
 2. Build the extension
-   1. Run `pnpm build:firefox`
+   1. Run `bun run build:firefox`
    2. Follow [this guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
    3. In `addons:debugging`, click **Inspect** next to the extension
    4. Run `chrome.identity.getRedirectURL()`
@@ -116,15 +116,15 @@ Once the extension is built and loaded into your browser:
 
 ### 4. Pack the extension
 ```bash
-pnpm build:pack
+bun run build:pack
 ```
 or
 ```bash
-pnpm build:pack:firefox
+bun run build:pack:firefox
 ```
 or
 ```bash
-pnpm build:pack:all
+bun run build:pack:all
 ```
 
 ### 5. Distribution
